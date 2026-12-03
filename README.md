@@ -17,7 +17,7 @@ You need two packages from GitHub releases, and Leste with the N950/N9 kernel:
 
 | Package | What | Where |
 |---|---|---|
-| `embedlite-n950_153.6.0-n950.7_armhf.deb` | the browser: engine, qtmozembed, shell, shader cache, ad block list | [releases of this repository](https://github.com/smatkovi/embedlite-n950/releases/latest) |
+| `embedlite-n950_153.6.0-n950.7_armhf.deb` | the browser: engine, qtmozembed, shell, shader cache, ad block list | [releases of this repository](https://github.com/smatkovi/embedlite-n950/releases) |
 | `sgx-ddk-um-n950_1.17.4948957-n950.2_armhf.deb` | the SGX530 GPU user space for N950 and N9 (in place of Leste's ti343x one) | [n950-maemo-leste: sgx-ddk-um-n950 n950.2](https://github.com/smatkovi/n950-maemo-leste/releases/tag/sgx-ddk-um-n950-1.17.4948957-n950.2) |
 
 Use the GPU user space **n950.2**, not n950.1: with n950.1 the GPU does not
