@@ -3,7 +3,7 @@
 # compiler-rt does not ship, from compiler-rt's lib/profile of the installed
 # clang's release. Install it where clang looks for it:
 #
-#   SYSROOT=<armhf root> bash browser/embedlite-n950/pgo/build-profile-runtime.sh OUTDIR
+#   SYSROOT=<armhf root> bash pgo/build-profile-runtime.sh OUTDIR
 #   sudo install -D -m 644 OUTDIR/libclang_rt.profile.a \
 #       "$(clang -print-resource-dir)/lib/arm-unknown-linux-gnueabihf/libclang_rt.profile.a"
 set -euo pipefail

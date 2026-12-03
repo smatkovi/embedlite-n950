@@ -20,7 +20,7 @@ in total, layout 4.8 s → 2.3 s); code the JIT generates is unchanged.
 4. `llvm-profdata merge -o merged.profdata *.profraw` on the PC (the
    profiles are in `/home/user/.cache/pgo`).
 5. Optimized build: `N950_PGO=use N950_PGO_PROFILE=merged.profdata bash
-   ../build.sh configure|build|install`, packed by `../../make-debs.sh`
+   ../build.sh configure|build|install`, packed by `../make-debs.sh`
    (which stamps the shader cache with the build ID compiled into libxul).
 
 `bench.html` measures DOM building, layout, HTML parsing, JSON, regular

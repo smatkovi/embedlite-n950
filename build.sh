@@ -3,7 +3,7 @@
 # x86_64 PC, the engine of the N950 browser.
 #
 #   SRC=<packaging>/gecko-dev SYSROOT=<armhf root> \
-#       bash browser/embedlite-n950/build.sh [configure|build|install DESTDIR]
+#       bash build.sh [configure|build|install DESTDIR]
 #
 # SRC: the Mozilla tree inside a checkout of the packaging repository
 # (github smatkovi/gecko-dev, embedding/embedlite next to gecko-dev, which
