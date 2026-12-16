@@ -171,7 +171,38 @@ Rectangle {
         "})();"
     Connections {
         target: web
-        onLoadingChanged: if (!web.loading) web.runJavaScript(root.dateInputScript)
+        onLoadingChanged: if (!web.loading) {
+            web.runJavaScript(root.dateInputScript)
+            if (shellSettings.passwordsAsText)
+                web.runJavaScript(root.passwordScript(true))
+        }
+    }
+
+    // ⚙ "Passwörter als Text": password fields as plain text fields (and
+    // back), for when the on-screen keyboard will not stay up on them
+    function passwordScript(on) {
+        return "(function () {" +
+            "var root = document.documentElement; if (!root) return;" +
+            "root.setAttribute('data-n9-pw', '" + (on ? "on" : "off") + "');" +
+            "function fix() {" +
+            " var on = root.getAttribute('data-n9-pw') === 'on';" +
+            " var l = document.getElementsByTagName('input');" +
+            " for (var i = 0; i < l.length; i++) {" +
+            "  var t = (l[i].getAttribute('type') || '').toLowerCase();" +
+            "  if (on && t === 'password') { l[i].setAttribute('data-was-password', '1'); l[i].type = 'text'; }" +
+            "  else if (!on && l[i].getAttribute('data-was-password')) { l[i].removeAttribute('data-was-password'); l[i].type = 'password'; }" +
+            " }" +
+            "}" +
+            "fix();" +
+            "if (!root.hasAttribute('data-n9-pw-watch')) {" +
+            " root.setAttribute('data-n9-pw-watch', '1');" +
+            " new MutationObserver(fix).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });" +
+            "}" +
+            "})();"
+    }
+    Connections {
+        target: shellSettings
+        onPasswordsAsTextChanged: web.runJavaScript(root.passwordScript(shellSettings.passwordsAsText))
     }
 
     QmlMozView {
@@ -207,7 +238,8 @@ Rectangle {
                     { label: "Animationen", key: "animations" },
                     { label: "Werbung blockieren", key: "adblock" },
                     { label: "JavaScript (diese Seite)", key: "scripts" },
-                    { label: "Daten sparen (2G)", key: "dataSaver" }
+                    { label: "Daten sparen (2G)", key: "dataSaver" },
+                    { label: "Passwörter als Text", key: "passwordsAsText" }
                 ]
                 Item {
                     width: switches.width; height: 56

@@ -8,6 +8,7 @@
 #include <QImage>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
+#include <QInputMethodQueryEvent>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QTextStream>
@@ -196,6 +197,7 @@ class ShellSettings : public QObject
     Q_PROPERTY(bool dataSaver READ dataSaver WRITE setDataSaver NOTIFY dataSaverChanged)
     Q_PROPERTY(bool adblock READ adblock WRITE setAdblock NOTIFY adblockChanged)
     Q_PROPERTY(bool scripts READ scripts WRITE setScripts NOTIFY scriptsChanged)
+    Q_PROPERTY(bool passwordsAsText READ passwordsAsText WRITE setPasswordsAsText NOTIFY passwordsAsTextChanged)
 
 public:
     // requests to ad and tracking servers cancelled (EmbedLiteAdBlock.sys.mjs)
@@ -237,6 +239,17 @@ public:
         if (scripts() != before)
             Q_EMIT scriptsChanged();
         return applyScripts();
+    }
+
+    // Password fields shown as plain text fields, for an on-screen keyboard
+    // that will not stay up on them. Not remembered: off at every start.
+    bool passwordsAsText() const { return m_passwordsAsText; }
+    void setPasswordsAsText(bool on)
+    {
+        if (on == m_passwordsAsText)
+            return;
+        m_passwordsAsText = on;
+        Q_EMIT passwordsAsTextChanged();
     }
 
     // for 2G: nothing fetched that a page can do without
@@ -305,6 +318,7 @@ Q_SIGNALS:
     void dataSaverChanged();
     void adblockChanged();
     void scriptsChanged();
+    void passwordsAsTextChanged();
     void reloadWanted();
 
 private:
@@ -325,11 +339,45 @@ private:
     QString m_host;
     bool m_scriptsApplied = true;
     bool m_noMotionSheet = false;
+    bool m_passwordsAsText = false;
+};
+
+// qtmozembed tells the input method that a password field wants
+// Qt::ImhHiddenText and nothing else; the Maliit keyboard on the N9 then
+// does not stay up (PayPal's login). Answered for the page instead as a
+// plain field without word suggestions; the page itself keeps its dots.
+class PasswordHintFilter : public QObject
+{
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override
+    {
+        if (event->type() != QEvent::InputMethodQuery || m_inside)
+            return false;
+        auto *query = static_cast<QInputMethodQueryEvent *>(event);
+        if (!(query->queries() & Qt::ImHints))
+            return false;
+        m_inside = true;
+        obj->event(event);
+        m_inside = false;
+        int hints = query->value(Qt::ImHints).toInt();
+        if (hints & Qt::ImhHiddenText) {
+            hints &= ~Qt::ImhHiddenText;
+            hints |= Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase;
+            query->setValue(Qt::ImHints, hints);
+        }
+        return true;
+    }
+
+private:
+    bool m_inside = false;
 };
 
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
+    PasswordHintFilter passwordHints;
+    if (!qEnvironmentVariableIsSet("EMBEDLITE_SHELL_KEEP_HIDDEN_TEXT"))
+        app.installEventFilter(&passwordHints);
     QString start = QStringLiteral("about:blank");
     bool edgeAa = true;
     for (const QString &arg : app.arguments().mid(1)) {
