@@ -117,8 +117,10 @@ Rectangle {
 
     // Date and time inputs open Gecko's picker, which EmbedLite has no UI for,
     // and their segmented fields take no text from the N9's on-screen
-    // keyboard. Turn them into text fields (the value format stays the same,
-    // e.g. 1990-05-17), also those a script adds later.
+    // keyboard. Turn them into text fields, also those a script adds later.
+    // A date typed as 19900517, 17.05.1990 or 900517 is rewritten to the
+    // input's own format 1990-05-17 when the field is left, because forms
+    // send the value as it is.
     readonly property string dateInputScript: "(function () {" +
         "var root = document.documentElement;" +
         "if (!root || root.hasAttribute('data-n9-dates')) return;" +
@@ -135,6 +137,34 @@ Rectangle {
         "  }" +
         " }" +
         "}" +
+        "function two(x) { return (x.length < 2 ? '0' : '') + x; }" +
+        "function iso(v) {" +
+        " var p = v.split(/[^0-9]+/).filter(function (x) { return x; }), d = p.join(''), y, m, t;" +
+        " var c = new Date().getFullYear() % 100;" +
+        " function full(yy) { return (parseInt(yy, 10) <= c ? '20' : '19') + yy; }" +
+        " if (p.length === 3 && p[0].length === 4) { y = p[0]; m = p[1]; t = p[2]; }" +
+        " else if (p.length === 3) { t = p[0]; m = p[1]; y = p[2].length === 2 ? full(p[2]) : p[2]; }" +
+        " else if (d.length === 8 && /^(19|20)/.test(d)) { y = d.slice(0, 4); m = d.slice(4, 6); t = d.slice(6); }" +
+        " else if (d.length === 8) { t = d.slice(0, 2); m = d.slice(2, 4); y = d.slice(4); }" +
+        " else if (d.length === 6) { y = full(d.slice(0, 2)); m = d.slice(2, 4); t = d.slice(4); }" +
+        " else return null;" +
+        " m = two(m); t = two(t);" +
+        " if (y.length !== 4 || +m < 1 || +m > 12 || +t < 1 || +t > 31) return null;" +
+        " return y + '-' + m + '-' + t;" +
+        "}" +
+        "function put(e, v) {" +
+        " var d = window.HTMLInputElement && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');" +
+        " if (d && d.set) d.set.call(e, v); else e.value = v;" +
+        "}" +
+        "function tell(e, type) { var ev = document.createEvent('Event'); ev.initEvent(type, true, true); e.dispatchEvent(ev); }" +
+        "function normalise(ev) {" +
+        " var e = ev.target;" +
+        " if (!e || e.getAttribute('data-was-type') !== 'date') return;" +
+        " var v = iso(e.value || '');" +
+        " if (v && v !== e.value) { put(e, v); tell(e, 'input'); tell(e, 'change'); }" +
+        "}" +
+        "document.addEventListener('focusout', normalise, true);" +
+        "document.addEventListener('change', normalise, true);" +
         "fix();" +
         "new MutationObserver(fix).observe(root," +
         " { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });" +
