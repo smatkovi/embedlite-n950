@@ -115,6 +115,35 @@ Rectangle {
         onReloadWanted: web.reload()
     }
 
+    // Date and time inputs open Gecko's picker, which EmbedLite has no UI for,
+    // and their segmented fields take no text from the N9's on-screen
+    // keyboard. Turn them into text fields (the value format stays the same,
+    // e.g. 1990-05-17), also those a script adds later.
+    readonly property string dateInputScript: "(function () {" +
+        "var root = document.documentElement;" +
+        "if (!root || root.hasAttribute('data-n9-dates')) return;" +
+        "root.setAttribute('data-n9-dates', '1');" +
+        "var hint = { 'date': 'JJJJ-MM-TT', 'datetime-local': 'JJJJ-MM-TT hh:mm'," +
+        " 'month': 'JJJJ-MM', 'week': 'JJJJ-W00', 'time': 'hh:mm' };" +
+        "function fix() {" +
+        " var l = document.getElementsByTagName('input');" +
+        " for (var i = 0; i < l.length; i++) {" +
+        "  var t = (l[i].getAttribute('type') || '').toLowerCase();" +
+        "  if (hint[t]) {" +
+        "   l[i].setAttribute('data-was-type', t); l[i].type = 'text';" +
+        "   if (!l[i].placeholder) l[i].placeholder = hint[t];" +
+        "  }" +
+        " }" +
+        "}" +
+        "fix();" +
+        "new MutationObserver(fix).observe(root," +
+        " { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });" +
+        "})();"
+    Connections {
+        target: web
+        onLoadingChanged: if (!web.loading) web.runJavaScript(root.dateInputScript)
+    }
+
     QmlMozView {
         id: web
         objectName: "web"
